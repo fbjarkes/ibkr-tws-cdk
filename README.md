@@ -352,3 +352,16 @@ When xrdp's session manager restarts, it forgets every running desktop. Those de
    ```
 
 Don't kill a desktop that started after `ActiveEnterTimestamp`: that's the one you can still reconnect to.
+
+## References
+
+- [Detailed architecture](docs/architecture.md)
+- [EC2 user-data update behavior](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-ec2-instance.html#cfn-ec2-instance-userdata)
+- [s3fs options](https://github.com/s3fs-fuse/s3fs-fuse/blob/master/doc/man/s3fs.1.in)
+- [Herdr installation](https://herdr.dev/docs/install/) and [remote access](https://herdr.dev/docs/persistence-remote/)
+
+- [Tailscale Linux installation](https://tailscale.com/docs/install/linux)
+
+## OS security alternative
+
+See [security setup and validation](docs/security.md) for this branch's local-only monitoring configuration.

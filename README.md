@@ -331,3 +331,23 @@ First-boot logs are also in `/var/log/cloud-init-output.log`. For older installa
 
 The EC2 logical ID is pinned to preserve its deployed identity. Older instances predating the boot updater need a one-time SSH installation of that service before migration. Do not rename foundation constructs or change the data disk's AZ casually.
 
+### Lost RDP desktop
+
+When xrdp's session manager restarts, it forgets every running desktop. Those desktops keep running but you can't reconnect to them, and a new login opens a fresh desktop. Run these steps over SSH, not from inside an RDP desktop.
+
+1. List the desktops and the time xrdp's session manager last started:
+
+   ```bash
+   systemctl show xrdp-sesman -p ActiveEnterTimestamp
+   ps -o pid,lsession,lstart,args -C Xorg,xfce4-session
+   ```
+
+   A desktop whose `STARTED` time is earlier than `ActiveEnterTimestamp` is lost. Ignore the `Xorg :0` line with session `-`, because that's the local login screen.
+
+2. Kill the lost desktop, using the ID from the `SESSION` column:
+
+   ```bash
+   sudo loginctl terminate-session <SESSION>
+   ```
+
+Don't kill a desktop that started after `ActiveEnterTimestamp`: that's the one you can still reconnect to.

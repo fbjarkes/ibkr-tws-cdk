@@ -23,3 +23,6 @@ passwd-s3fs*
 # Keep local client public keys/comments out of Git as well.
 *.pub
 config/ssh-authorized-keys*
+
+# Python bytecode caches from local test runs.
+__pycache__/

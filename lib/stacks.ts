@@ -116,6 +116,8 @@ export class Desktop extends Stack {
     });
     const asset = new assets.Asset(this, "Provision", {
       path: resolve(__dirname, "../provision"),
+      // Local Python test runs leave caches that must not reach the instance.
+      exclude: ["**/__pycache__"],
     });
     // Asset.grantRead() would expose the whole CDK bootstrap bucket (every app's assets).
     asset.bucket.grantRead(role, asset.s3ObjectKey);

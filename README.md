@@ -177,6 +177,14 @@ cmdkey /generic:TERMSRV/ibkr-tws /user:trader /pass:"<PASS>"; mstsc /v:ibkr-tws
 - The command saves the password in Windows Credential Manager.
 - Remove it with `cmdkey /delete:TERMSRV/ibkr-tws`.
 
+For lower latency, open the tuned connection file instead: `mstsc scripts\ibkr-tws.rdp`. `mstsc` has almost no command-line performance switches, so the settings live in the file:
+
+- Fixed 1920x1080 window at 24-bit colour; no dynamic resolution or smart sizing.
+- Connection type LAN with network/bandwidth auto-detection off. xrdp 0.9 has no UDP transport or auto-detect support, so mstsc otherwise sometimes picks conservative settings.
+- Wallpaper, themes, animations, font smoothing, full-window drag, desktop composition and sound off. Only the clipboard is redirected.
+- Without Tailscale, change `full address` to the current public IP. On a slow link, set `connection type:i:4` (broadband high) or `session bpp:i:16` (about half the bandwidth, with some colour banding).
+- Credentials saved with `cmdkey` above are used; otherwise mstsc prompts.
+
 #### Linux
 ```bash
 TRADER_PASS='<PASS>'
@@ -202,7 +210,7 @@ xfreerdp3 /v:ibkr-tws /u:trader /p:"$TRADER_PASS" /bpp:24 +clipboard /dynamic-re
 
 - **Network path:** over Tailscale, run `tailscale ping ibkr-tws`. `via DERP(...)` means relayed traffic with extra latency; the public-IP route may then be faster.
 - **Client:** a fixed size sends fewer pixels than `/dynamic-resolution`. Turn off sound and visual extras: `xfreerdp3 /v:ibkr-tws /u:trader /bpp:24 +clipboard /size:1920x1080 /network:broadband-high /audio-mode:2 -wallpaper -themes`. `/bpp:16` halves bandwidth, with some colour banding.
-- **Provisioned server tuning:** XFCE window compositing is turned off at each login (`/etc/xdg/autostart/tws-xfwm4-no-compositing.desktop`), xrdp uses an 8 MiB TCP send buffer, and `/etc/sysctl.d/90-xrdp.conf` raises `net.core.wmem_max` to 8 MiB to allow it. To keep compositing, remove that autostart file from `provision/files/rootfs/etc/xdg/autostart/` and from the instance (overlay removals are not applied automatically).
+- **Provisioned server tuning:** XFCE window compositing is turned off at each login (`/etc/xdg/autostart/tws-xfwm4-no-compositing.desktop`), xrdp uses a 4 MiB TCP send buffer (`tcp_send_buffer_bytes` in `provision/bootstrap.sh`), and `/etc/sysctl.d/90-xrdp.conf` raises `net.core.wmem_max` to 8 MiB to allow it. To keep compositing, remove that autostart file from `provision/files/rootfs/etc/xdg/autostart/` and from the instance (overlay removals are not applied automatically).
 - **In the session:** turn off the XFCE screensaver/locker, use a flat theme without animations, and turn off Firefox smooth scrolling.
 
 ## IBKR TWS
@@ -223,7 +231,7 @@ xfreerdp3 /v:ibkr-tws /u:trader /p:"$TRADER_PASS" /bpp:24 +clipboard /dynamic-re
 - **Garbage collection tuning:** for low-latency API work, consider `-XX:+UseG1GC -XX:MaxGCPauseMillis=50` to reduce GC pause times.
 - **Other JVM flags:** `-XX:-TieredCompilation` disables tiered compilation (faster startup, lower overhead); `-XX:+AlwaysPreTouch` pre-allocates heap memory (more predictable latency).
 - **Memory allocation:** leave sufficient RAM for the OS and other applications. Monitor with `free -h` or system tools. See [IBKR memory guidance](https://www.interactivebrokers.com/docs/third-party-integrations/tws-settings/memory-allocation).
-- **Network optimization:** if using RDP, higher latency can degrade responsiveness; consider `net.core.wmem_max` tuning (already set to 4 MiB in this provisioning).
+- **Network optimization:** if using RDP, higher latency can degrade responsiveness; provisioning already sets a 4 MiB xrdp send buffer and raises `net.core.wmem_max` to 8 MiB. See [RDP responsiveness](#rdp-responsiveness) for client settings.
 
 ## Herdr
 

@@ -72,6 +72,7 @@ printf '[Unit]\nRequiresMountsFor=/home/trader\n' > /etc/systemd/system/ssh.serv
 /usr/sbin/sshd -t
 bash files/install-herdr.sh
 bash files/install-uv.sh
+bash files/install-glow.sh
 # Standard RDP listener; the EC2 security group allows one configured client IPv4.
 sed -i '0,/^port=/{s|^port=.*|port=tcp://0.0.0.0:3389|;}' /etc/xrdp/xrdp.ini
 # Require TLS for the direct RDP connection.

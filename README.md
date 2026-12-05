@@ -253,6 +253,10 @@ uv run python --version
 
 `uv sync` uses the project's Python requirement and lockfile, creating `.venv` as needed. Use virtual environments for dependencies rather than installing into the Ubuntu-managed Python. Project-specific Python versions can be managed with uv; system Python remains Ubuntu's default.
 
+## Command-line tools
+
+glow renders Markdown in the terminal: `glow README.md`, or `glow` to browse Markdown files in the current directory. It installs system-wide in `/usr/local/bin`, pinned by version and SHA-256 in `provision/glow-release.json`, along with its man page and bash completion.
+
 ## Tailscale
 
 - Provisioning installs Tailscale and starts `tailscaled`; enrollment is manual.

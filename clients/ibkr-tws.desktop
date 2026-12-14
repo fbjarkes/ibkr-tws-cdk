@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=IBKR TWS (RDP)
+Comment=Reconnect to the TWS desktop over Tailscale with 24-bit colour
+Exec=xfreerdp3 /v:ibkr-tws /u:trader /bpp:24 +clipboard /dynamic-resolution /cert:tofu
+Terminal=true
+Icon=krdc
+Categories=Network;RemoteAccess;

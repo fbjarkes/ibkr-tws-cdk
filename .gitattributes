@@ -2,3 +2,4 @@
 *.sh text eol=lf
 *.service text eol=lf
 provision/files/tws-* text eol=lf
+*.rdp text eol=crlf

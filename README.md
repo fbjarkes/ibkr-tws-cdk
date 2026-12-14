@@ -167,6 +167,7 @@ cmdkey /generic:TERMSRV/ibkr-tws /user:trader /pass:"<PASS>"; mstsc /v:ibkr-tws
 
 - The command saves the password in Windows Credential Manager.
 - Remove it with `cmdkey /delete:TERMSRV/ibkr-tws`.
+- For a double-click connection, copy `clients/ibkr-tws.rdp` to the desktop. It sets 24-bit colour (see below), clipboard and resizing, and uses the saved password. Plain `mstsc /v:ibkr-tws` uses 32-bit colour unless you change it under Show Options → Display → Colors and save.
 
 #### Linux
 ```bash
@@ -176,6 +177,7 @@ xfreerdp3 /v:ibkr-tws /u:trader /p:"$TRADER_PASS" /bpp:24 +clipboard /dynamic-re
 - Install FreeRDP 3 with `sudo apt install freerdp3-x11` where available.
 - Leave the domain empty; omit `/p:` to enter the password interactively.
 - `/p:` exposes the password in the client process arguments.
+- For a double-click launcher, run `install -m 755 clients/ibkr-tws.desktop ~/Desktop/`. It opens a terminal for the password prompt; keep it open while connected. KDE may ask once to trust it.
 
 #### macOS
 
@@ -185,7 +187,7 @@ xfreerdp3 /v:ibkr-tws /u:trader /p:"$TRADER_PASS" /bpp:24 +clipboard /dynamic-re
 - xrdp starts at boot; XFCE starts on desktop login.
 - Without Tailscale, replace `ibkr-tws` with the current public IP; your client must match `IP_ADDRESS/32`.
 - Close the client to preserve running applications; logging out ends the desktop.
-- Reconnecting to an existing desktop depends on xrdp's session-matching policy.
+- **Use 24-bit colour on every client.** xrdp 0.9 reattaches to a running desktop only when the user and colour depth both match. A client with a different depth (for example `mstsc` at its default 32-bit) gets a new desktop, which exits at once because XFCE is already running: see [Lost RDP desktop](#lost-rdp-desktop).
 
 **Keep `/bpp:24`.** At the default 32-bit colour, Ubuntu's xrdp 0.9 sends planar-compressed bitmaps that FreeRDP 3 rejects: the session drops right after login with `planar_decompress failed`. If 24-bit still fails, try `/bpp:16` or `-compression`. The certificate, `BB_ERROR_BLOB`, `messageChannelId` and keycode warnings are harmless.
 
@@ -338,7 +340,7 @@ The EC2 logical ID is pinned to preserve its deployed identity. Older instances 
 
 ### Lost RDP desktop
 
-When xrdp's session manager restarts, it forgets every running desktop. Those desktops keep running but you can't reconnect to them, and a new login opens a fresh desktop. Run these steps over SSH, not from inside an RDP desktop.
+When xrdp's session manager restarts, it forgets every running desktop. Those desktops keep running but you can't reconnect to them, and a new login opens a fresh desktop. Typically the new desktop closes about a second after login: FreeRDP logs `ERRINFO_LOGOFF_BY_USER`. Connecting with a different colour depth from the running desktop has the same effect; in that case, reconnect with the original depth instead (`sudo grep -i bpp /var/log/xrdp-sesman.log | tail` shows it) to keep TWS. Run these steps over SSH, not from inside an RDP desktop.
 
 1. List the desktops and the time xrdp's session manager last started:
 

@@ -9,7 +9,7 @@
     "format": "prettier --write {bin,lib,test}/**/*.ts *.json config/*.json README.md"
   },
   "dependencies": {
-    "aws-cdk-lib": "2.273.0",
+    "aws-cdk-lib": "2.280.0",
     "constructs": "10.5.0"
   },
   "devDependencies": {

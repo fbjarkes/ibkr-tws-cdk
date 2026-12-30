@@ -123,19 +123,28 @@ npx cdk deploy TwsDesktop --profile poweruser --require-approval never
 - Alternatively, use AWS CLI directly:
 
 ```bash
-export AWS_PROFILE=poweruser AWS_DEFAULT_REGION=eu-north-1
-INSTANCE_ID=$(aws cloudformation describe-stacks --stack-name TwsDesktop --query "Stacks[0].Outputs[?OutputKey=='InstanceId'].OutputValue | [0]" --output text)
-aws ec2 describe-instances --instance-ids "$INSTANCE_ID" --query 'Reservations[0].Instances[0].{State:State.Name,IP:PublicIpAddress}' --output table
-aws ec2 start-instances --instance-ids "$INSTANCE_ID"
-aws ec2 wait instance-status-ok --instance-ids "$INSTANCE_ID"
+SSH uses public keys only; direct root SSH is disabled. No account password or AWS credentials are needed for direct SSH. SSM remains an optional fallback, not part of routine administration.
+
+On Win11, open `mstsc`, connect to the current EC2 public IP, and log in as `trader` using the RDP password. Choose Xorg if prompted. xrdp starts at boot; the XFCE session starts on login. Validate the self-signed certificate. Disconnecting preserves the session; logging out ends it.
+
+Windows PowerShell one-liner using the current session's environment variable (replace the example IP):
+
+```powershell
+$env:RDP_IP='203.0.113.10'; mstsc.exe "/v:$env:RDP_IP" /prompt
 ```
 
-- To stop and wait for normal OS shutdown:
+Enter `trader` and the RDP password in the login dialog; leave **Remember me** unchecked. `mstsc` cannot read a username/password from environment variables or accept a password argument.
+
+On Debian/Linux, use FreeRDP 3 (`sudo apt install freerdp3-x11`). This one-liner looks up the current public IP from the stack:
 
 ```bash
-aws ec2 stop-instances --instance-ids "$INSTANCE_ID" --no-force --no-skip-os-shutdown
-aws ec2 wait instance-stopped --instance-ids "$INSTANCE_ID"
+export AWS_PROFILE=poweruser AWS_DEFAULT_REGION=eu-north-1
+INSTANCE_ID=$(aws cloudformation describe-stacks --stack-name TwsDesktop --query "Stacks[0].Outputs[?OutputKey=='InstanceId'].OutputValue | [0]" --output text)
+RDHOST=$(aws ec2 describe-instances --instance-ids "$INSTANCE_ID" --query 'Reservations[0].Instances[0].PublicIpAddress' --output text)
+xfreerdp /v:$RDHOST /u:trader /p:"$RDP_PASSWORD" /cert-ignore +clipboard
 ```
+
+To stop and wait for normal OS shutdown:
 
 ### SSH and sudo: all clients
 
@@ -169,6 +178,14 @@ cmdkey /generic:TERMSRV/ibkr-tws /user:trader /pass:"<PASS>"; mstsc /v:ibkr-tws
 - Remove it with `cmdkey /delete:TERMSRV/ibkr-tws`.
 - For a double-click connection, copy `clients/ibkr-tws.rdp` to the desktop. It sets 24-bit colour (see below), clipboard and resizing, and uses the saved password. Plain `mstsc /v:ibkr-tws` uses 32-bit colour unless you change it under Show Options → Display → Colors and save.
 
+For lower latency, open the tuned connection file instead: `mstsc scripts\ibkr-tws.rdp`. `mstsc` has almost no command-line performance switches, so the settings live in the file:
+
+- Fixed 1920x1080 window at 24-bit colour; no dynamic resolution or smart sizing.
+- Connection type LAN with network/bandwidth auto-detection off. xrdp 0.9 has no UDP transport or auto-detect support, so mstsc otherwise sometimes picks conservative settings.
+- Wallpaper, themes, animations, font smoothing, full-window drag, desktop composition and sound off. Only the clipboard is redirected.
+- Without Tailscale, change `full address` to the current public IP. On a slow link, set `connection type:i:4` (broadband high) or `session bpp:i:16` (about half the bandwidth, with some colour banding).
+- Credentials saved with `cmdkey` above are used; otherwise mstsc prompts.
+
 #### Linux
 ```bash
 TRADER_PASS='<PASS>'
@@ -195,7 +212,7 @@ xfreerdp3 /v:ibkr-tws /u:trader /p:"$TRADER_PASS" /bpp:24 +clipboard /dynamic-re
 
 - **Network path:** over Tailscale, run `tailscale ping ibkr-tws`. `via DERP(...)` means relayed traffic with extra latency; the public-IP route may then be faster.
 - **Client:** a fixed size sends fewer pixels than `/dynamic-resolution`. Turn off sound and visual extras: `xfreerdp3 /v:ibkr-tws /u:trader /bpp:24 +clipboard /size:1920x1080 /network:broadband-high /audio-mode:2 -wallpaper -themes`. `/bpp:16` halves bandwidth, with some colour banding.
-- **Provisioned server tuning:** XFCE window compositing is turned off at each login (`/etc/xdg/autostart/tws-xfwm4-no-compositing.desktop`), xrdp uses an 8 MiB TCP send buffer, and `/etc/sysctl.d/90-xrdp.conf` raises `net.core.wmem_max` to 8 MiB to allow it. To keep compositing, remove that autostart file from `provision/files/rootfs/etc/xdg/autostart/` and from the instance (overlay removals are not applied automatically).
+- **Provisioned server tuning:** XFCE window compositing is turned off at each login (`/etc/xdg/autostart/tws-xfwm4-no-compositing.desktop`), xrdp uses a 4 MiB TCP send buffer (`tcp_send_buffer_bytes` in `provision/bootstrap.sh`), and `/etc/sysctl.d/90-xrdp.conf` raises `net.core.wmem_max` to 8 MiB to allow it. To keep compositing, remove that autostart file from `provision/files/rootfs/etc/xdg/autostart/` and from the instance (overlay removals are not applied automatically).
 - **In the session:** turn off the XFCE screensaver/locker, use a flat theme without animations, and turn off Firefox smooth scrolling.
 
 ## IBKR TWS
@@ -216,7 +233,7 @@ xfreerdp3 /v:ibkr-tws /u:trader /p:"$TRADER_PASS" /bpp:24 +clipboard /dynamic-re
 - **Garbage collection tuning:** for low-latency API work, consider `-XX:+UseG1GC -XX:MaxGCPauseMillis=50` to reduce GC pause times.
 - **Other JVM flags:** `-XX:-TieredCompilation` disables tiered compilation (faster startup, lower overhead); `-XX:+AlwaysPreTouch` pre-allocates heap memory (more predictable latency).
 - **Memory allocation:** leave sufficient RAM for the OS and other applications. Monitor with `free -h` or system tools. See [IBKR memory guidance](https://www.interactivebrokers.com/docs/third-party-integrations/tws-settings/memory-allocation).
-- **Network optimization:** if using RDP, higher latency can degrade responsiveness; consider `net.core.wmem_max` tuning (already set to 4 MiB in this provisioning).
+- **Network optimization:** if using RDP, higher latency can degrade responsiveness; provisioning already sets a 4 MiB xrdp send buffer and raises `net.core.wmem_max` to 8 MiB. See [RDP responsiveness](#rdp-responsiveness) for client settings.
 
 ## Herdr
 
@@ -358,3 +375,16 @@ When xrdp's session manager restarts, it forgets every running desktop. Those de
    ```
 
 Don't kill a desktop that started after `ActiveEnterTimestamp`: that's the one you can still reconnect to.
+
+## References
+
+- [Detailed architecture](docs/architecture.md)
+- [EC2 user-data update behavior](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-ec2-instance.html#cfn-ec2-instance-userdata)
+- [s3fs options](https://github.com/s3fs-fuse/s3fs-fuse/blob/master/doc/man/s3fs.1.in)
+- [Herdr installation](https://herdr.dev/docs/install/) and [remote access](https://herdr.dev/docs/persistence-remote/)
+
+- [Tailscale Linux installation](https://tailscale.com/docs/install/linux)
+
+## OS security alternative
+
+See [security setup and validation](docs/security.md) for this branch's local-only monitoring configuration.

@@ -111,7 +111,7 @@ npx cdk deploy TwsDesktop --profile poweruser --require-approval never
 - `status` and `start` run `cdk diff` (20–60 s) and print `DEPLOY NEEDED` with the changed resources when local code differs from the deployed stack; `start` checks while the instance boots. The check only warns. Add `-SkipDeployCheck` to skip it.
 - `start` waits for EC2 health checks; desktop services may need longer.
 - `stop` requests normal OS shutdown and waits, even with applications running.
-- `down` stops EC2, then confirms desktop-stack deletion while retaining the foundation/data disk.
+- `down` waits for EC2 to stop before asking whether to delete `TwsDesktop`. Pressing Enter cancels deletion but leaves EC2 stopped. If you confirm, the foundation stack and data disk are retained.
 - Redeploy `TwsDesktop` to rebuild the desktop from the retained data disk.
 - Save work first; unsaved changes can be lost during shutdown.
 - Stopping is not hibernation, and no daily shutdown schedule is configured.
